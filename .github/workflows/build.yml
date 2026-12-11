@@ -46,7 +46,7 @@ jobs:
     - name: Compilar con PyInstaller
       run: |
         pyinstaller --onefile --windowed --name "GeneradorMenu" `
-          --add-data "idiomas.json${{ matrix.sep }}." `
+
           --add-data "requirements.txt${{ matrix.sep }}." `
           menu_app.py
 
