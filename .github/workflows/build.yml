@@ -1,16 +1,32 @@
-﻿name: Compilar y crear Release
+﻿name: Compilar y crear Release (Multiplataforma)
 
 on:
   push:
     branches: [ main, master ]
-  workflow_dispatch: # Permite ejecutarlo manualmente desde la pestaña Actions
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            ext: .exe
+            sep: ";"
+          - os: macos-latest
+            name: macos
+            ext: ""
+            sep: ":"
+          - os: ubuntu-latest
+            name: linux
+            ext: ""
+            sep: ":"
+    
+    runs-on: ${{ matrix.os }}
 
     steps:
     - name: Checkout del repositorio
@@ -29,21 +45,55 @@ jobs:
 
     - name: Compilar con PyInstaller
       run: |
-        pyinstaller --onefile --windowed --name "GeneradorMenu" menu_app.py
+        pyinstaller --onefile --windowed --name "GeneradorMenu" `
+          --add-data "idiomas.json${{ matrix.sep }}." `
+          --add-data "requirements.txt${{ matrix.sep }}." `
+          menu_app.py
 
-    - name: Crear tag y Release
-      id: create_release
+    - name: Renombrar el ejecutable
+      run: |
+        if [ "${{ matrix.name }}" == "windows" ]; then
+          mv dist/GeneradorMenu.exe "dist/GeneradorMenu-${{ matrix.name }}.exe"
+        else
+          mv dist/GeneradorMenu "dist/GeneradorMenu-${{ matrix.name }}"
+        fi
+
+    - name: Subir el ejecutable como artefacto temporal
+      uses: actions/upload-artifact@v4
+      with:
+        name: GeneradorMenu-${{ matrix.name }}
+        path: dist/GeneradorMenu-${{ matrix.name }}*
+        retention-days: 1
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+    - name: Descargar todos los artefactos
+      uses: actions/download-artifact@v4
+      with:
+        path: dist
+        merge-multiple: true
+
+    - name: Crear Release
       uses: softprops/action-gh-release@v1
       with:
         tag_name: v${{ github.run_number }}
         name: Versión ${{ github.run_number }}
         body: |
-          Compilación automática del Generador de Menú del Día.
+          Compilación automática multiplataforma del Generador de Menú del Día.
           
           Versión generada a partir del commit ${{ github.sha }}.
+          
+          **Descargas disponibles:**
+          - `GeneradorMenu-windows.exe` (Windows 10/11)
+          - `GeneradorMenu-macos` (macOS 11+)
+          - `GeneradorMenu-linux` (Ubuntu 20.04+)
         draft: false
         prerelease: false
         files: |
-          dist/GeneradorMenu.exe
+          dist/GeneradorMenu-windows.exe
+          dist/GeneradorMenu-macos
+          dist/GeneradorMenu-linux
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

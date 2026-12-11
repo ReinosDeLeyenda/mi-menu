@@ -24,6 +24,117 @@ A4_W = int(210 / 25.4 * 96)
 A4_H = int(297 / 25.4 * 96)
 
 
+def generar_idiomas_por_defecto():
+    """Si el archivo idiomas.json no existe, lo crea con los idiomas por defecto."""
+    if os.path.exists(IDIOMAS_FILE):
+        return  # Ya existe, no hacemos nada
+    
+    idiomas_defecto = {
+        "es": {
+            "nombre": "Español",
+            "traducciones": {
+                "plato1": "1 PLATO",
+                "plato2": "2 PLATO",
+                "pescados": "PESCADOS",
+                "postres": "POSTRES",
+                "bebidas_incluidas": "VINO 1/2b y CASERA O AGUA O UNA CAÑA, INCLUIDO EN EL MENU.",
+                "bebidas_suplemento": "Refresco, Jarra de cerveza, Vino de Rioja o Sidra suplemento 1,5 (bot agua plástico 2€)",
+                "no_cafe": "(No se cambia café por postre)",
+                "vino_anio": "Vino de Año o Sidra 1.50 euros de suplemento por persona"
+            },
+            "interfaz": {
+                "precios": "Precios",
+                "textos": "Textos",
+                "fuentes": "Fuentes",
+                "logo": "Logo",
+                "email": "Email",
+                "ftp": "FTP/Web",
+                "menus": "Menús",
+                "guardar": "Guardar",
+                "cancelar": "Cancelar",
+                "imprimir": "Imprimir",
+                "crear_pdf": "Crear PDF",
+                "crear_html": "Crear HTML",
+                "mandar_email": "Mandar Email",
+                "subir_web": "Subir Web",
+                "guardar_todo": "Guardar Todo",
+                "opciones": "Opciones",
+                "editor_platos": "EDITOR DE PLATOS"
+            }
+        },
+        "en": {
+            "nombre": "English",
+            "traducciones": {
+                "plato1": "1st COURSE",
+                "plato2": "2nd COURSE",
+                "pescados": "FISH",
+                "postres": "DESSERTS",
+                "bebidas_incluidas": "WINE 1/2b AND HOUSE WINE OR WATER OR A BEER, INCLUDED IN THE MENU.",
+                "bebidas_suplemento": "Soft drink, Jug of beer, Rioja Wine or Cider supplement 1.5 (plastic water bottle 2€)",
+                "no_cafe": "(Coffee cannot be exchanged for dessert)",
+                "vino_anio": "House Wine or Cider 1.50 euros supplement per person"
+            },
+            "interfaz": {
+                "precios": "Prices",
+                "textos": "Texts",
+                "fuentes": "Fonts",
+                "logo": "Logo",
+                "email": "Email",
+                "ftp": "FTP/Web",
+                "menus": "Menus",
+                "guardar": "Save",
+                "cancelar": "Cancel",
+                "imprimir": "Print",
+                "crear_pdf": "Create PDF",
+                "crear_html": "Create HTML",
+                "mandar_email": "Send Email",
+                "subir_web": "Upload Web",
+                "guardar_todo": "Save All",
+                "opciones": "Options",
+                "editor_platos": "DISH EDITOR"
+            }
+        },
+        "fr": {
+            "nombre": "Français",
+            "traducciones": {
+                "plato1": "1er PLAT",
+                "plato2": "2ème PLAT",
+                "pescados": "POISSONS",
+                "postres": "DESSERTS",
+                "bebidas_incluidas": "VIN 1/2b ET VIN MAISON OU EAU OU UNE BIÈRE, INCLUS DANS LE MENU.",
+                "bebidas_suplemento": "Soda, Pichet de bière, Vin de Rioja ou Cidre supplément 1,5 (bouteille d'eau en plastique 2€)",
+                "no_cafe": "(Le café ne peut pas être échangé contre un dessert)",
+                "vino_anio": "Vin de l'Année ou Cidre supplément 1,50 euros par personne"
+            },
+            "interfaz": {
+                "precios": "Prix",
+                "textos": "Textes",
+                "fuentes": "Polices",
+                "logo": "Logo",
+                "email": "Email",
+                "ftp": "FTP/Web",
+                "menus": "Menus",
+                "guardar": "Enregistrer",
+                "cancelar": "Annuler",
+                "imprimir": "Imprimer",
+                "crear_pdf": "Créer PDF",
+                "crear_html": "Créer HTML",
+                "mandar_email": "Envoyer Email",
+                "subir_web": "Télécharger Web",
+                "guardar_todo": "Enregistrer Tout",
+                "opciones": "Options",
+                "editor_platos": "ÉDITEUR DE PLATS"
+            }
+        }
+    }
+    
+    try:
+        with open(IDIOMAS_FILE, "w", encoding="utf-8") as f:
+            json.dump(idiomas_defecto, f, ensure_ascii=False, indent=2)
+        print(f"Archivo {IDIOMAS_FILE} creado con los idiomas por defecto.")
+    except Exception as e:
+        print(f"No se pudo crear {IDIOMAS_FILE}: {e}")
+
 def cargar_idiomas():
     if os.path.exists(IDIOMAS_FILE):
         try:
@@ -835,6 +946,7 @@ class MenuApp:
 
 
 if __name__ == "__main__":
+    generar_idiomas_por_defecto()
     root = Tk()
     app = MenuApp(root)
     root.mainloop()
