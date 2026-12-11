@@ -44,13 +44,11 @@ jobs:
         pip install pyinstaller
 
     - name: Compilar con PyInstaller
-      run: |
-        pyinstaller --onefile --windowed --name "GeneradorMenu" `
-
-          --add-data "requirements.txt${{ matrix.sep }}." `
-          menu_app.py
+      shell: bash
+      run: pyinstaller --onefile --windowed --name "GeneradorMenu" --add-data "requirements.txt${{ matrix.sep }}." menu_app.py
 
     - name: Renombrar el ejecutable
+      shell: bash
       run: |
         if [ "${{ matrix.name }}" == "windows" ]; then
           mv dist/GeneradorMenu.exe "dist/GeneradorMenu-${{ matrix.name }}.exe"
