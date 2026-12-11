@@ -1,0 +1,102 @@
+﻿# ============================================================
+#  Generador Menú del Día - .gitignore
+# ============================================================
+
+# --- Archivos generados por la aplicación ---
+# PDFs, HTMLs y Markdown generados de los menús
+menu_*.pdf
+menu_*.html
+menu_*.md
+preview_*.pdf
+*_temp_print.pdf
+
+# --- Datos de usuario / Configuración sensible ---
+# El archivo de datos contiene precios, contraseñas SMTP/FTP, claves...
+# NO subir a GitHub (cada instalación debe tener el suyo)
+menu_data.json
+historial_platos.json
+idiomas.json
+
+# Imágenes del usuario (logo personalizado, etc.)
+logo.png
+logo.jpg
+logo.jpeg
+*.png.bak
+*.jpg.bak
+*.jpeg.bak
+
+# --- Backups automáticos ---
+*.bak
+*.bak_*
+*.bak_????????_??????
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/
+
+# --- Sistema operativo ---
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# --- Otros ---
+# Archivos de prueba o temporales
+test_*.py
+temp_*.py
+*.log
+*.tmp
