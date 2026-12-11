@@ -63,14 +63,12 @@ def _fecha_auto():
 
 def _texto_salsa(tf, blq):
     nombre = (blq.get("salsa_nombre") or "").strip().upper()
-    base = tf.get("salsa", PREFIJO_SALSA).rstrip()
-    if nombre:
-        return f"{base} {nombre}"
-    return base
+    if not nombre:
+        return ""
+    return f"{PREFIJO_SALSA} {nombre}"
 
 
 def _get_tf(data, textos):
-    """Devuelve los textos fijos, aplicando las traducciones si las hay."""
     tf = data["textos_fijos"].copy()
     if textos:
         tf.update(textos)
@@ -109,11 +107,9 @@ def generar_pdf(data, tipo, path, pagesize=None, landscape=False, ajustar_hoja=T
     s_sal = build_style(op["fuente_salsa"], space_before=10, space_after=3)
     s_bi = build_style(op["fuente_bebidas_incluidas"], space_before=4, space_after=2)
     s_be = build_style(op["fuente_bebidas_extras"], space_before=2, space_after=2)
-    s_nc = build_style(op["fuente_no_cafe"], space_before=2, space_after=2)
+    s_n1 = build_style(op["fuente_notas1"], space_before=2, space_after=2)
     s_fec = build_style(op["fuente_fecha"], space_before=4)
-    s_vino = build_style(op.get("fuente_vino_anio", {
-        "font": "Helvetica", "size": 10, "bold": False,
-        "italic": False, "align": "left", "color": "#000000"}), space_before=4)
+    s_n2 = build_style(op["fuente_notas2"], space_before=4)
 
     story = []
     img_path = data.get("imagen", "")
@@ -141,42 +137,66 @@ def generar_pdf(data, tipo, path, pagesize=None, landscape=False, ajustar_hoja=T
     story.append(Paragraph(_texto_salsa(tf, blq), s_sal))
     story.append(Paragraph(tf["bebidas_incluidas"], s_bi))
     story.append(Paragraph(tf["bebidas_suplemento"], s_be))
-    story.append(Paragraph(tf["no_cafe"], s_nc))
 
+    # Notas 1 (antes "no café"): solo si hay texto
+    notas1 = tf.get("notas1", "").strip()
+    if notas1:
+        story.append(Paragraph(notas1, s_n1))
+
+    # --- Pie de página: notas2 con prioridad, fecha debajo si chocan ---
     fecha = data.get("fecha") or _fecha_auto()
-    pie = Table(
-        [[Paragraph(tf.get("vino_anio", ""), s_vino),
-          Paragraph(fecha, s_fec)]],
-        colWidths=[doc.width * 0.7, doc.width * 0.3]
-    )
-    pie.setStyle(TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
-        ("ALIGN", (0, 0), (0, 0), "LEFT"),
-        ("ALIGN", (1, 0), (1, 0), "RIGHT"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-        ("TOPPADDING", (0, 0), (-1, -1), 0),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-    ]))
+    texto_notas2 = tf.get("notas2", "").strip()
+    
+    alineacion_notas2 = s_n2.alignment  # 0=left, 1=center, 2=right
+    alineacion_fecha = s_fec.alignment
+
+    # Párrafos
+    p_notas2 = Paragraph(texto_notas2, s_n2) if texto_notas2 else Paragraph("", s_n2)
+    p_fecha = Paragraph(fecha, s_fec) if fecha else Paragraph("", s_fec)
 
     from reportlab.platypus import Flowable
 
-    class _PieAlFondo(Flowable):
+    class _PieLibre(Flowable):
         def wrap(self, availWidth, availHeight):
             self.availWidth = availWidth
             self.availHeight = availHeight
             return (availWidth, 0)
 
         def draw(self):
-            w, h = pie.wrap(self.availWidth, self.availHeight)
-            pie.drawOn(self.canv, 0, -h)
+            # Dibujar notas2
+            h_notas = 0
+            if texto_notas2:
+                w, h = p_notas2.wrap(self.availWidth, self.availHeight)
+                if alineacion_notas2 == 0:    # left
+                    x_notas = 0
+                elif alineacion_notas2 == 1:  # center
+                    x_notas = (self.availWidth - w) / 2
+                else:                         # right
+                    x_notas = self.availWidth - w
+                p_notas2.drawOn(self.canv, x_notas, -h)
+                h_notas = h
+
+            # Dibujar fecha
+            if fecha:
+                w, h = p_fecha.wrap(self.availWidth, self.availHeight)
+                if alineacion_fecha == 0:    # left
+                    x_fecha = 0
+                elif alineacion_fecha == 1:  # center
+                    x_fecha = (self.availWidth - w) / 2
+                else:                         # right
+                    x_fecha = self.availWidth - w
+
+                # Si chocan (misma alineación), poner la fecha DEBAJO de notas2
+                if texto_notas2 and alineacion_notas2 == alineacion_fecha:
+                    p_fecha.drawOn(self.canv, x_fecha, -(h_notas + h))
+                else:
+                    p_fecha.drawOn(self.canv, x_fecha, -h)
 
     story.append(Spacer(1, 6))
-    story.append(_PieAlFondo())
+    story.append(_PieLibre())
 
     doc.build(story)
     return path
-
 
 def css_style(cfg, extra=""):
     base = cfg.get("font", "Helvetica")
@@ -203,6 +223,8 @@ def generar_html(data, tipo, path, textos=None):
     op = data["opciones"]
     fecha = data.get("fecha") or _fecha_auto()
     salsa = _texto_salsa(tf, blq)
+    notas1 = tf.get("notas1", "").strip()
+    notas2 = tf.get("notas2", "").strip()
 
     img = data.get("imagen", "")
     img_tag = ""
@@ -217,9 +239,9 @@ def generar_html(data, tipo, path, textos=None):
     def bloques(items, st):
         return "".join(f'<div style="{st}">{x.upper()}</div>' for x in items)
 
-    vino_style = css_style(op.get("fuente_vino_anio", {
-        "font": "Helvetica", "size": 10, "bold": False,
-        "italic": False, "align": "left", "color": "#000000"}))
+    vino_style = css_style(op["fuente_notas2"])
+    n1_html = f'<div style="{css_style(op["fuente_notas1"])}">{notas1}</div>' if notas1 else ''
+    n2_html = f'<div style="{vino_style}">{notas2}</div>' if notas2 else ''
 
     html = f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Menu del dia</title>
@@ -246,10 +268,10 @@ font-family:Arial,Helvetica,sans-serif;color:#111;border:1px solid #999}}
 <div style="{css_style(op['fuente_salsa'], 'margin-top:12px')}">{salsa}</div>
 <div style="{css_style(op['fuente_bebidas_incluidas'])}">{tf['bebidas_incluidas']}</div>
 <div style="{css_style(op['fuente_bebidas_extras'])}">{tf['bebidas_suplemento']}</div>
-<div style="{css_style(op['fuente_no_cafe'])}">{tf['no_cafe']}</div>
+{n1_html}
 <div class="spacer"></div>
 <div class="pie">
-  <div style="{vino_style}">{tf.get('vino_anio', '')}</div>
+  {n2_html}
   <div style="{css_style(op['fuente_fecha'])}">{fecha}</div>
 </div>
 </div></body></html>"""
@@ -264,15 +286,25 @@ def generar_md(data, tipo, path, textos=None):
     blq = data["platos"][tipo]
     fecha = data.get("fecha") or _fecha_auto()
     salsa = _texto_salsa(tf, blq)
+    notas1 = tf.get("notas1", "").strip()
+    notas2 = tf.get("notas2", "").strip()
     lines = [f"# MENU {p['menu']} EUROS",
              f"## MEDIO MENU {p['medio_menu']} EUROS", ""]
     for sec in ["plato1", "plato2", "pescados", "postres"]:
         lines.append(f"### {tf[sec]}")
         lines += [f"- {x.upper()}" for x in blq[sec]]
         lines.append("")
-    lines += [f"**{salsa}**", "", tf["bebidas_incluidas"], "",
-              tf["bebidas_suplemento"], "", tf["no_cafe"], "", ""]
-    lines.append(f"{tf.get('vino_anio', '')}  |  *{fecha}*")
+    if salsa:
+        lines.append(f"**{salsa}**")
+        lines.append("")
+    lines += [tf["bebidas_incluidas"], "", tf["bebidas_suplemento"], ""]
+    if notas1:
+        lines.append(notas1)
+        lines.append("")
+    lines.append("")
+    if notas2:
+        lines.append(notas2)
+    lines.append(f"*{fecha}*")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     return path

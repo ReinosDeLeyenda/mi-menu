@@ -52,9 +52,9 @@ ESTILO_DEF = {
     "fuente_salsa":             {"font": "Helvetica", "size": 13, "bold": True,  "italic": True,  "align": "center", "color": "#000000", "underline": False},
     "fuente_bebidas_incluidas": {"font": "Helvetica", "size": 11, "bold": True,  "italic": True,  "align": "center", "color": "#000000", "underline": False},
     "fuente_bebidas_extras":    {"font": "Helvetica", "size": 11, "bold": False, "italic": False, "align": "center", "color": "#000000", "underline": False},
-    "fuente_no_cafe":           {"font": "Helvetica", "size": 11, "bold": False, "italic": True,  "align": "center", "color": "#000000", "underline": False},
+    "fuente_notas1":           {"font": "Helvetica", "size": 11, "bold": False, "italic": True,  "align": "center", "color": "#000000", "underline": False},
     "fuente_fecha":             {"font": "Helvetica", "size": 11, "bold": False, "italic": False, "align": "right",  "color": "#000000", "underline": False},
-    "fuente_vino_anio":         {"font": "Helvetica", "size": 11, "bold": False, "italic": False, "align": "left",   "color": "#000000", "underline": False},
+    "fuente_notas2":         {"font": "Helvetica", "size": 11, "bold": False, "italic": False, "align": "left",   "color": "#000000", "underline": False},
 }
 
 
@@ -390,6 +390,18 @@ class MenuApp:
             except Exception: pass
         self.preview_job = self.root.after(600, self.actualizar_preview)
 
+    def _avisar_solapamiento(self):
+        try:
+            alineacion_notas2 = self.data["opciones"]["fuente_notas2"]["align"]
+            alineacion_fecha = self.data["opciones"]["fuente_fecha"]["align"]
+            if alineacion_notas2 == "right" and alineacion_fecha == "right":
+                messagebox.showwarning(
+                    "Aviso de solapamiento",
+                    "El texto de notas2 y la fecha están ambos alineados a la derecha.\n"
+                    "Se mostrará solo la fecha para evitar que se superpongan."
+                )
+        except Exception:
+            pass
     def actualizar_preview(self):
         try:
             data = self.recoger_datos(guardar=False)
@@ -728,6 +740,20 @@ class MenuApp:
         nombre_limpio = nombre_menu.lower().replace(" ", "_").replace("-", "_")
         return nombre_limpio
 
+    def _comprobar_solapamiento(self):
+        """Comprueba si notas2 y fecha se solapan y avisa."""
+        try:
+            alineacion_notas2 = self.data["opciones"]["fuente_notas2"]["align"]
+            alineacion_fecha = self.data["opciones"]["fuente_fecha"]["align"]
+            if alineacion_notas2 == "right" and alineacion_fecha == "right":
+                messagebox.showwarning(
+                    "Aviso de solapamiento",
+                    "El texto de notas2 y la fecha están ambos alineados a la derecha.\n"
+                    "Se mostrará solo la fecha para evitar que se superpongan.\n"
+                    "Cambia la alineación de notas2 a 'center' o 'left' si quieres verlo."
+                )
+        except Exception:
+            pass
     def guardar_todo(self, todos=False):
         try:
             data = self.recoger_datos()

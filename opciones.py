@@ -105,6 +105,12 @@ class VentanaOpciones:
         self.ftp_vars = {}
 
     def cancelar(self):
+        # Comprobar si hay conflicto antes de cancelar (por si el usuario quiere cambiarlo)
+        try:
+            self._comprobar_conflicto_pie()
+        except Exception:
+            pass
+        
         if hasattr(self, "_backup_data"):
             self.app.data = self._backup_data
             self.app.programar_preview()
@@ -266,11 +272,32 @@ class VentanaOpciones:
         self.limpiar_contenido()
         Label(self.contenido, text="Fuentes y colores por bloque", font=("Helvetica", 14, "bold")).pack(anchor="w", pady=(0, 10))
         inner = self._scroll_frame(self.contenido)
+        
+        def actualizar_preview(*args):
+            """Vuelca los valores actuales a self.data y refresca la vista previa sin guardar a disco."""
+            for k, vars_ in self.estilo_vars.items():
+                try: size = int(vars_["size"].get())
+                except Exception: size = 11
+                self.data["opciones"][k] = {
+                    "font": vars_["font"].get(),
+                    "size": size,
+                    "bold": bool(vars_["bold"].get()),
+                    "italic": bool(vars_["italic"].get()),
+                    "underline": bool(vars_.get("underline").get()) if vars_.get("underline") else False,
+                    "align": vars_["align"].get(),
+                    "color": vars_.get("color").get() if vars_.get("color") else "#000000",
+                }
+            try:
+                self.app.programar_preview()
+            except Exception:
+                pass
+
         for key in self.data["opciones"].keys():
             cfg = self.data["opciones"][key]
             grp = Frame(inner, bd=1, relief="groove", padx=10, pady=6, bg="#f0f0f0")
             grp.pack(fill="x", padx=5, pady=4)
             Label(grp, text=key, font=("Helvetica", 10, "bold"), bg="#f0f0f0").pack(anchor="w", pady=(0, 6))
+            
             fv = StringVar(value=cfg.get("font", "Helvetica"))
             sv = IntVar(value=cfg.get("size", 11))
             bv = BooleanVar(value=cfg.get("bold", False))
@@ -278,6 +305,16 @@ class VentanaOpciones:
             uv = BooleanVar(value=cfg.get("underline", False))
             av = StringVar(value=cfg.get("align", "center"))
             cv = StringVar(value=cfg.get("color", "#000000"))
+            
+            # Añadir trazas para actualizar en vivo
+            fv.trace_add("write", actualizar_preview)
+            sv.trace_add("write", actualizar_preview)
+            bv.trace_add("write", actualizar_preview)
+            iv.trace_add("write", actualizar_preview)
+            uv.trace_add("write", actualizar_preview)
+            av.trace_add("write", actualizar_preview)
+            cv.trace_add("write", actualizar_preview)
+
             f1 = Frame(grp, bg="#f0f0f0"); f1.pack(fill="x", pady=(0, 4))
             Label(f1, text="Fuente:", bg="#f0f0f0").pack(side="left")
             ttk.Combobox(f1, textvariable=fv, values=FUENTES_DISPONIBLES, width=10, state="readonly").pack(side="left", padx=(2, 15))
@@ -285,6 +322,7 @@ class VentanaOpciones:
             ttk.Combobox(f1, textvariable=av, values=ALINEACIONES, width=8, state="readonly").pack(side="left", padx=(2, 20))
             Label(f1, text="Tamaño:", bg="#f0f0f0").pack(side="left")
             Entry(f1, textvariable=sv, width=4).pack(side="left", padx=2)
+            
             f2 = Frame(grp, bg="#f0f0f0"); f2.pack(fill="x")
             ttk.Checkbutton(f2, text="Bold", variable=bv).pack(side="left", padx=(0, 10))
             ttk.Checkbutton(f2, text="Italic", variable=iv).pack(side="left", padx=(0, 10))
@@ -292,14 +330,16 @@ class VentanaOpciones:
             Label(f2, text="Color:", bg="#f0f0f0").pack(side="left")
             swatch = Label(f2, text="    ", bg=cv.get(), bd=1, relief="solid")
             swatch.pack(side="left", padx=5)
+            
             def elegir_color(var=cv, sw=swatch):
                 _, hexval = colorchooser.askcolor(color=var.get())
                 if hexval:
                     var.set(hexval)
                     sw.configure(bg=hexval)
+                    
             Button(f2, text="…", width=2, command=elegir_color).pack(side="left")
+            
             self.estilo_vars[key] = {"font": fv, "size": sv, "bold": bv, "italic": iv, "underline": uv, "align": av, "color": cv}
-
     # ---------- LOGO ----------
     def seccion_logo(self):
         self.limpiar_contenido()
@@ -353,6 +393,26 @@ class VentanaOpciones:
         if p: var.set(p)
 
     # ---------- GUARDAR ----------
+    def _comprobar_conflicto_pie(self):
+        """Avisa si notas2 y fecha están en el mismo lado."""
+        try:
+            # Leer valores actuales de los controles (no del JSON)
+            notas2_align = None
+            fecha_align = None
+            if "fuente_notas2" in self.estilo_vars:
+                notas2_align = self.estilo_vars["fuente_notas2"]["align"].get()
+            if "fuente_fecha" in self.estilo_vars:
+                fecha_align = self.estilo_vars["fuente_fecha"]["align"].get()
+            
+            if notas2_align and fecha_align and notas2_align == fecha_align:
+                messagebox.showwarning(
+                    "Conflicto en el pie de página",
+                    f"Notas2 y la fecha están ambos alineados a '{notas2_align}'.\n"
+                    "Para evitar que se solapen, la fecha se mostrará justo debajo\n"
+                    "del texto de notas2."
+                )
+        except Exception:
+            pass
     def guardar(self):
         for k, sv in self.precio_vars.items():
             self.data["precios"][k] = sv.get().strip().upper()
