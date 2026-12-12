@@ -302,7 +302,61 @@ class MenuApp:
         self.build_ui()
         self.cargar_en_ui()
         self.programar_preview()
+        
+        # Comprobar fuentes faltantes al arrancar (solo una vez)
+        try:
+            from render import obtener_fuentes_faltantes
+            faltantes = obtener_fuentes_faltantes()
+            # Si el JSON ya está marcado como "revisado", no volver a avisar
+            if faltantes and not self.data.get("_fuentes_revisadas"):
+                bases = sorted(set(f.split("-")[0] for f in faltantes))
+                self.root.after(500, lambda: self._avisar_fuentes_faltantes(bases))
+        except Exception:
+            pass
 
+    def _avisar_fuentes_faltantes(self, bases):
+        """Muestra un aviso y sustituye las fuentes faltantes por Helvetica."""
+        resp = messagebox.askyesno(
+            "Fuentes no disponibles",
+            "Las siguientes fuentes no están instaladas en el sistema:\n\n"
+            "  - " + "\n  - ".join(bases) + "\n\n"
+            "¿Quieres sustituirlas automáticamente por Helvetica para que el PDF se vea bien?\n\n"
+            "Si dices No, se usarán también Helvetica como fallback, pero el aviso volverá a aparecer la próxima vez."
+        )
+        
+        if resp:
+            # Sustituir las fuentes faltantes por Helvetica en las opciones
+            for clave, cfg in self.data["opciones"].items():
+                fuente_actual = cfg.get("font", "Helvetica")
+                base_actual = fuente_actual.split("-")[0]
+                if base_actual in bases:
+                    cfg["font"] = "Helvetica"
+                    # Si era Bold o Italic, mantener los estilos como combinación
+                    if "Bold" in fuente_actual:
+                        cfg["bold"] = True
+                    if "Italic" in fuente_actual:
+                        cfg["italic"] = True
+                    print(f"Sustituida '{fuente_actual}' por 'Helvetica' en {clave}")
+            
+            # Marcar como revisado para no volver a avisar
+            self.data["_fuentes_revisadas"] = True
+            
+            # Guardar cambios
+            try:
+                guardar_datos(self.data)
+                messagebox.showinfo("Fuentes", "Fuentes sustituidas y guardadas correctamente.")
+            except Exception as e:
+                messagebox.showerror("Fuentes", f"No se pudieron guardar los cambios:\n{e}")
+            
+            # Refrescar la vista previa
+            self.programar_preview()
+        else:
+            # El usuario dice que no: marcamos como revisado también para no volver a molestar
+            self.data["_fuentes_revisadas"] = True
+            try:
+                guardar_datos(self.data)
+            except Exception:
+                pass
     def t(self, key, default):
         idioma = self.data.get("idioma_actual", "es")
         info = getattr(self, "idiomas", {}).get(idioma, {})

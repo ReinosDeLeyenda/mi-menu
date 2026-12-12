@@ -18,13 +18,6 @@ historial_platos.json
 idiomas.json
 
 # Imágenes del usuario (logo personalizado, etc.)
-logo.png
-logo.jpg
-logo.jpeg
-*.png.bak
-*.jpg.bak
-*.jpeg.bak
-
 # --- Backups automáticos ---
 *.bak
 *.bak_*
@@ -100,3 +93,10 @@ test_*.py
 temp_*.py
 *.log
 *.tmp
+
+# --- Logo del usuario (no se sube a GitHub) ---
+logo.*
+!logo.example.png
+
+# Fuentes descargadas localmente
+fonts/

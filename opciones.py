@@ -6,8 +6,33 @@ from tkinter import (
     Frame, Scrollbar, Canvas, messagebox, ttk, filedialog, colorchooser, Listbox
 )
 
-FUENTES_DISPONIBLES = ["Helvetica", "Times", "Courier"]
+FUENTES_DISPONIBLES = [
+    # Fuentes estándar de PDF (siempre disponibles)
+    "Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique",
+    "Times-Roman", "Times-Bold", "Times-Italic", "Times-BoldItalic",
+    "Courier", "Courier-Bold", "Courier-Oblique", "Courier-BoldOblique",
+    # Fuentes del sistema (se registran en render.py)
+    "Arial", "Arial-Bold", "Arial-Italic", "Arial-BoldItalic",
+    "Arial-Black", "Arial-Black-Italic",
+    "TimesNewRoman", "TimesNewRoman-Bold", "TimesNewRoman-Italic", "TimesNewRoman-BoldItalic",
+    "MonotypeCorsiva", "MonotypeCorsiva-Bold", "MonotypeCorsiva-Italic", "MonotypeCorsiva-BoldItalic",
+    "SitkaHeading", "SitkaHeading-Bold", "SitkaHeading-Italic", "SitkaHeading-BoldItalic",
+]
 ALINEACIONES = ["left", "center", "right"]
+
+# Orden en el que se mostrarán las fuentes en Opciones
+ORDEN_FUENTES = [
+    "fuente_menu",
+    "fuente_medio_menu",
+    "fuente_titulo_platos",
+    "fuente_platos",
+    "fuente_salsa",
+    "fuente_bebidas_incluidas",
+    "fuente_bebidas_extras",
+    "fuente_notas1",
+    "fuente_notas2",
+    "fuente_fecha",
+]
 TITULOS_CORTOS = ["plato1", "plato2", "pescados", "postres"]
 
 
@@ -292,7 +317,14 @@ class VentanaOpciones:
             except Exception:
                 pass
 
-        for key in self.data["opciones"].keys():
+        # Recorrer las fuentes en el orden predefinido, y luego las que falten
+        claves_ordenadas = [k for k in ORDEN_FUENTES if k in self.data["opciones"]]
+        # Añadir al final las que estén en el JSON pero no en la lista (por si el usuario añade nuevas)
+        for k in self.data["opciones"].keys():
+            if k not in claves_ordenadas:
+                claves_ordenadas.append(k)
+        
+        for key in claves_ordenadas:
             cfg = self.data["opciones"][key]
             grp = Frame(inner, bd=1, relief="groove", padx=10, pady=6, bg="#f0f0f0")
             grp.pack(fill="x", padx=5, pady=4)
@@ -353,8 +385,24 @@ class VentanaOpciones:
         Label(self.contenido, text="(se incluye en el PDF y en el HTML)", font=("Helvetica", 9, "italic")).pack(anchor="w", padx=10, pady=(4, 0))
         Button(self.contenido, text="Quitar logo", command=lambda: self.logo_var.set("")).pack(anchor="w", padx=10, pady=10)
     def elegir_logo(self):
+        import shutil
         p = filedialog.askopenfilename(filetypes=[("Imágenes", "*.png *.jpg *.jpeg")])
-        if p: self.logo_var.set(p)
+        if not p:
+            return
+        
+        # Copiar la imagen a la carpeta de la aplicación como "logo.png" (o su extensión)
+        try:
+            base_dir = os.path.dirname(os.path.abspath(__file__))
+            ext = os.path.splitext(p)[1].lower() or ".png"
+            destino = os.path.join(base_dir, "logo" + ext)
+            shutil.copy2(p, destino)
+            # Guardar solo el nombre del archivo (relativo) en el JSON
+            self.logo_var.set("logo" + ext)
+            messagebox.showinfo("Logo", f"Logo copiado a la carpeta de la aplicación:\n{os.path.basename(destino)}")
+        except Exception as e:
+            # Si falla la copia, guardamos la ruta absoluta como fallback
+            self.logo_var.set(p)
+            messagebox.showwarning("Logo", f"No se pudo copiar el logo, se usará la ruta original:\n{e}")
 
     # ---------- EMAIL ----------
     def seccion_email(self):
